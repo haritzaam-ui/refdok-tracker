@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REFDOK.SH — Income & Project Terminal</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:        #0d1117;
+  --bg2:       #161b22;
+  --bg3:       #1c2128;
+  --border:    #30363d;
+  --border2:   #21262d;
+  --text:      #e6edf3;
+  --muted:     #7d8590;
+  --dim:       #484f58;
+  --green:     #3fb950;
+  --green2:    #238636;
+  --amber:     #d29922;
+  --blue:      #58a6ff;
+  --blue2:     #1f6feb;
+  --red:       #f85149;
+  --purple:    #bc8cff;
+  --cyan:      #39c5cf;
+  --orange:    #f0883e;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  min-height: 100vh;
+  padding-bottom: 28px;
+}
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 3px; }
+
+/* CHROME */
+.chrome {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: 9px 18px; display: flex; align-items: center; gap: 12px;
+  position: sticky; top: 0; z-index: 100;
+}
+.dots { display: flex; gap: 6px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; }
+.dot-r{background:#ff5f57}.dot-y{background:#ffbd2e}.dot-g{background:#28c840}
+.chrome-title { flex:1; text-align:center; font-size:12px; color:var(--muted); }
+.chrome-title b { color:var(--text); }
+.git-pill {
+  font-size:11px; color:var(--green);
+  background:rgba(63,185,80,.12); border:1px solid rgba(63,185,80,.25);
+  padding:2px 9px; border-radius:20px; display:flex; align-items:center; gap:5px;
+}
+
+/* TABS */
+.tab-bar {
+  background:var(--bg2); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; padding:0 16px; overflow-x:auto;
+}
+.tab-bar::-webkit-scrollbar{height:0}
+.tab {
+  padding:9px 15px; font-size:11px; color:var(--muted); cursor:pointer;
+  border-bottom:2px solid transparent; letter-spacing:.06em;
+  text-transform:uppercase; white-space:nowrap; transition:color .15s,border-color .15s;
+}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--text);border-bottom-color:var(--green)}
+.tab .live {
+  display:inline-block; width:5px; height:5px; border-radius:50%;
+  background:var(--green); margin-left:4px; vertical-align:middle;
+  animation:pulse 2s infinite;
+}
+.tab-add {
+  margin-left:auto; padding:5px 11px; background:var(--green2); color:#fff;
+  border:none; font-family:inherit; font-size:11px; cursor:pointer;
+  border-radius:5px; margin-top:3px; margin-bottom:3px; white-space:nowrap;
+  transition:background .15s;
+}
+.tab-add:hover{background:#2ea043}
+
+/* KPI STRIP */
+.kpi-strip { display:grid; grid-template-columns:repeat(4,1fr); border-bottom:1px solid var(--border); }
+.kpi { padding:13px 18px; border-right:1px solid var(--border2); transition:background .15s; }
+.kpi:last-child{border-right:none}
+.kpi:hover{background:var(--bg2)}
+.kpi-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}
+.kpi-val{font-size:19px;font-weight:700;color:var(--green);line-height:1.1}
+.kpi-sub{font-size:9px;color:var(--muted);margin-top:2px}
+.kpi-sub.up{color:var(--green)}.kpi-sub.dn{color:var(--red)}
+
+/* TERMINAL BODY */
+.term-body{padding:16px 18px;display:flex;flex-direction:column;gap:16px}
+
+/* SECTION HEADER */
+.sec-hd {
+  font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;
+  display:flex;align-items:center;gap:8px;margin-bottom:10px;
+}
+.sec-hd::before{content:'//';color:var(--dim);font-size:10px}
+.sec-hd::after{content:'';flex:1;height:1px;background:var(--border2)}
+
+/* CHARTS ROW — inline with terminal */
+.charts-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.chart-box {
+  background:var(--bg2); border:1px solid var(--border2); border-radius:8px; padding:14px;
+}
+.chart-box-title {
+  font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;
+  margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;
+}
+.chart-canvas-wrap{ position:relative; height:160px; }
+
+/* SERVICE BARS */
+.svc-bars{display:flex;flex-direction:column;gap:9px}
+.svc-row{display:flex;flex-direction:column;gap:3px}
+.svc-meta{display:flex;justify-content:space-between;font-size:10px}
+.svc-name{font-weight:500}
+.svc-right{color:var(--muted)}
+.svc-right b{color:var(--text)}
+.svc-track{height:5px;background:var(--bg3);border-radius:3px;border:1px solid var(--border2);overflow:hidden}
+.svc-fill{height:100%;border-radius:3px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+
+/* KANBAN */
+.kanban-board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.k-col{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;overflow:hidden}
+.k-col-hd{
+  padding:7px 11px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;
+  display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border2);
+}
+.k-col-hd.queue{color:var(--amber);background:rgba(210,153,34,.08);border-bottom-color:rgba(210,153,34,.3)}
+.k-col-hd.work {color:var(--blue); background:rgba(88,166,255,.08); border-bottom-color:rgba(88,166,255,.3)}
+.k-col-hd.done {color:var(--green);background:rgba(63,185,80,.08);  border-bottom-color:rgba(63,185,80,.3)}
+.k-count{font-size:10px;opacity:.8;background:rgba(255,255,255,.06);padding:1px 6px;border-radius:10px}
+.k-cards{padding:7px;min-height:50px;display:flex;flex-direction:column;gap:5px}
+
+.card {
+  background:var(--bg3);border:1px solid var(--border2);border-radius:5px;
+  padding:8px 9px;cursor:pointer;
+  transition:border-color .15s,transform .1s,box-shadow .15s;
+  position:relative;overflow:hidden;
+  animation:fadeUp .2s ease backwards;
+}
+.card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.card.queue::before{background:var(--amber)}
+.card.work::before{background:var(--blue)}
+.card.done::before{background:var(--green)}
+.card:hover{border-color:var(--border);transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.card-svc{font-size:11px;font-weight:600;margin-bottom:4px}
+.card-row{display:flex;justify-content:space-between;align-items:center;font-size:10px}
+.card-price{color:var(--green);font-weight:500}
+.card-dl{color:var(--amber);font-size:9px;background:rgba(210,153,34,.1);border:1px solid rgba(210,153,34,.2);padding:1px 5px;border-radius:3px}
+.card-foot{margin-top:4px;padding-top:4px;border-top:1px solid var(--border2);font-size:9px;color:var(--muted);display:flex;justify-content:space-between}
+.card-hint{font-size:9px;color:var(--dim);text-align:right;margin-top:2px}
+.card:hover .card-hint{color:var(--blue)}
+.k-empty{padding:10px 8px;text-align:center;color:var(--dim);font-size:10px;font-style:italic}
+
+/* ADD FORM */
+.add-box{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:14px}
+.add-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.f-lbl{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.f-inp,.f-sel{
+  width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);
+  font-family:'JetBrains Mono',monospace;font-size:12px;padding:6px 9px;border-radius:4px;
+  outline:none;transition:border-color .15s;
+}
+.f-inp:focus,.f-sel:focus{border-color:var(--green)}
+.f-sel option{background:var(--bg2)}
+.form-foot{display:flex;align-items:center;gap:8px;margin-top:10px}
+.prompt{font-size:11px;color:var(--green)}
+.blink{animation:blink 1s infinite}
+.btn-commit{
+  background:var(--green2);color:#fff;border:none;font-family:inherit;
+  font-size:11px;font-weight:600;padding:7px 14px;border-radius:4px;cursor:pointer;
+  transition:background .15s;
+}
+.btn-commit:hover{background:#2ea043}
+.btn-clear{
+  background:transparent;color:var(--muted);border:1px solid var(--border);
+  font-family:inherit;font-size:11px;padding:7px 10px;border-radius:4px;
+  cursor:pointer;transition:all .15s;
+}
+.btn-clear:hover{border-color:var(--text);color:var(--text)}
+
+/* STATUS BAR */
+.sbar{
+  position:fixed;bottom:0;left:0;right:0;background:var(--green2);color:#fff;
+  font-size:11px;padding:3px 18px;display:flex;justify-content:space-between;
+  align-items:center;z-index:200;letter-spacing:.02em;
+}
+.sbar-l,.sbar-r{display:flex;align-items:center;gap:12px}
+.sbar-r{opacity:.8}
+.sep{opacity:.4}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:30px;right:18px;
+  background:var(--bg2);border:1px solid var(--green);color:var(--green);
+  font-size:11px;padding:6px 13px;border-radius:5px;z-index:300;
+  opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* MODAL */
+.overlay{
+  position:fixed;inset:0;background:rgba(1,4,9,.88);z-index:400;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.overlay.show{opacity:1;pointer-events:all}
+.modal{
+  background:var(--bg2);border:1px solid var(--border);border-radius:10px;
+  padding:22px;width:320px;
+  transform:scale(.96) translateY(8px);transition:transform .2s;
+}
+.overlay.show .modal{transform:scale(1) translateY(0)}
+.modal-title{font-size:13px;font-weight:700;margin-bottom:14px}
+.modal-title::before{content:'$ ';color:var(--green)}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+
+/* KEYFRAMES */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .charts-row{grid-template-columns:1fr}
+  .kanban-board{grid-template-columns:1fr}
+  .kpi-strip{grid-template-columns:repeat(2,1fr)}
+  .add-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:540px){
+  .kpi-strip{grid-template-columns:1fr 1fr}
+  .add-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- CHROME -->
+<div class="chrome">
+  <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+  <div class="chrome-title"><b>REFDOK.SH</b> &nbsp;~/income-tracker &nbsp;<span style="color:var(--dim)">—</span>&nbsp; medical academic writing</div>
+  <div class="git-pill">⎇ main &nbsp;<span id="commitCount">0</span> commits</div>
+</div>
+
+<!-- TABS -->
+<div class="tab-bar" id="tabBar">
+  <button class="tab-add" onclick="openModal()">＋ New Month</button>
+</div>
+
+<!-- KPI STRIP -->
+<div class="kpi-strip" id="kpiStrip"></div>
+
+<!-- TERMINAL BODY -->
+<div class="term-body">
+
+  <!-- ANALYTICS (charts live HERE, inside the terminal) -->
+  <div>
+    <div class="sec-hd">analytics — <span id="analyticsLabel" style="color:var(--text);font-weight:600"></span></div>
+    <div class="charts-row">
+
+      <div class="chart-box">
+        <div class="chart-box-title">
+          <span>Income Trend</span>
+          <span style="color:var(--dim);font-size:9px">click bar to switch month</span>
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="incomeChart"></canvas></div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-box-title">
+          <span>Service Revenue</span>
+          <span style="color:var(--dim);font-size:9px" id="svcMonthLabel"></span>
+        </div>
+        <div class="svc-bars" id="svcBars"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- KANBAN -->
+  <div>
+    <div class="sec-hd">orders / kanban <span style="color:var(--dim);font-size:9px;margin-left:4px">click card to advance status →</span></div>
+    <div class="kanban-board" id="kanbanBoard"></div>
+  </div>
+
+  <!-- ADD ORDER -->
+  <div>
+    <div class="sec-hd">add new order</div>
+    <div class="add-box">
+      <div class="add-grid">
+        <div><div class="f-lbl">service</div>
+          <select class="f-sel" id="f-service">
+            <option value="PPT JR">PPT JR</option>
+            <option value="PPT REF">PPT REF</option>
+            <option value="PPT Thesis">PPT Thesis</option>
+            <option value="Referat">Referat</option>
+            <option value="Thesis">Thesis</option>
+            <option value="Systematic review">Systematic Review</option>
+          </select>
+        </div>
+        <div><div class="f-lbl">price (Rp)</div>
+          <input class="f-inp" id="f-price" type="number" placeholder="400000">
+        </div>
+        <div><div class="f-lbl">client id</div>
+          <input class="f-inp" id="f-client" type="text" placeholder="e.g. f" maxlength="12">
+        </div>
+        <div><div class="f-lbl">deadline</div>
+          <input class="f-inp" id="f-deadline" type="text" placeholder="3 hari">
+        </div>
+        <div><div class="f-lbl">writer</div>
+          <select class="f-sel" id="f-writer">
+            <option value="">— assign later</option>
+            <option>Tio</option><option>Hugo</option><option>Fiani</option>
+            <option>Dita</option><option>Nia</option><option>Serlie</option>
+            <option>Ritza</option><option>Naomi</option><option>Irene</option>
+            <option>Bryant</option><option>Aldy</option><option>Aylene</option>
+          </select>
+        </div>
+        <div><div class="f-lbl">status</div>
+          <select class="f-sel" id="f-status">
+            <option value="queue">Queue</option>
+            <option value="work">Working</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-foot">
+        <span class="prompt">refdok@main:~$ commit<span class="blink">▌</span></span>
+        <span style="flex:1"></span>
+        <button class="btn-clear" onclick="clearForm()">clear</button>
+        <button class="btn-commit" onclick="addOrder()">＋ Commit Order</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /term-body -->
+
+<!-- STATUS BAR -->
+<div class="sbar">
+  <div class="sbar-l">
+    <span>⎇ main</span><span class="sep">│</span>
+    <span id="sbMonth">—</span><span class="sep">│</span>
+    <span id="sbSummary">—</span>
+  </div>
+  <div class="sbar-r">
+    <span>refdok-tracker v2.6</span><span class="sep">│</span>
+    <span id="sbTime"></span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- NEW MONTH MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-title">add-month --init</div>
+    <div class="f-lbl" style="margin-bottom:4px">Month label (e.g. APR 26)</div>
+    <input class="f-inp" id="m-label" type="text" placeholder="APR 26" maxlength="8" style="width:100%">
+    <div class="modal-foot">
+      <button class="btn-clear" onclick="closeModal()">cancel</button>
+      <button class="btn-commit" onclick="confirmMonth()">Create Month</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ DATA ══
+const SVC_COLORS = {
+  'Systematic review':'#bc8cff','Thesis':'#f0883e','Referat':'#58a6ff',
+  'PPT JR':'#3fb950','PPT REF':'#39c5cf','PPT Thesis':'#d29922',
+};
+let uid = 200;
+const state = {
+  cur: 1,
+  months: [
+    { id:'feb-26', label:'FEB 26', orders:[
+      {id:1,  client:'a',service:'PPT JR',           deadline:'7 hari',price:400000, writer:'Tio',    status:'done'},
+      {id:2,  client:'b',service:'PPT REF',          deadline:'2 hari',price:400000, writer:'Hugo',   status:'done'},
+      {id:3,  client:'c',service:'PPT Thesis',       deadline:'2 hari',price:400000, writer:'Fiani',  status:'done'},
+      {id:4,  client:'d',service:'Thesis',           deadline:'5 hari',price:400000, writer:'Dita',   status:'done'},
+      {id:5,  client:'e',service:'Referat',          deadline:'3 hari',price:300000, writer:'Nia',    status:'done'},
+      {id:6,  client:'a',service:'Systematic review',deadline:'8 hari',price:1000000,writer:'Serlie', status:'done'},
+      {id:7,  client:'b',service:'PPT JR',           deadline:'1 hari',price:300000, writer:'Ritza',  status:'done'},
+      {id:8,  client:'c',service:'PPT REF',          deadline:'7 hari',price:400000, writer:'Naomi',  status:'done'},
+      {id:9,  client:'d',service:'PPT Thesis',       deadline:'2 hari',price:400000, writer:'Irene',  status:'done'},
+      {id:10, client:'e',service:'Thesis',           deadline:'2 hari',price:1500000,writer:'Bryant', status:'done'},
+      {id:11, client:'a',service:'Referat',          deadline:'5 hari',price:900000, writer:'Aldy',   status:'done'},
+      {id:12, client:'b',service:'Systematic review',deadline:'3 hari',price:1000000,writer:'Aylene', status:'done'},
+      {id:13, client:'c',service:'PPT JR',           deadline:'8 hari',price:400000, writer:'Tio',    status:'done'},
+      {id:14, client:'d',service:'PPT REF',          deadline:'1 hari',price:400000, writer:'Hugo',   status:'done'},
+      {id:15, client:'e',service:'PPT Thesis',       deadline:'7 hari',price:400000, writer:'Fiani',  status:'done'},
+      {id:16, client:'a',service:'Thesis',           deadline:'2 hari',price:400000, writer:'Dita',   status:'done'},
+      {id:17, client:'b',service:'Referat',          deadline:'2 hari',price:800000, writer:'Nia',    status:'done'},
+      {id:18, client:'c',service:'Systematic review',deadline:'5 hari',price:1000000,writer:'Serlie', status:'done'},
+      {id:19, client:'d',service:'PPT JR',           deadline:'3 hari',price:400000, writer:'Ritza',  status:'done'},
+      {id:20, client:'a',service:'Systematic review',deadline:'8 hari',price:1000000,writer:'Naomi',  status:'done'},
+      {id:21, client:'b',service:'PPT JR',           deadline:'1 hari',price:300000, writer:'Irene',  status:'done'},
+      {id:22, client:'c',service:'PPT REF',          deadline:'7 hari',price:400000, writer:'Bryant', status:'done'},
+      {id:23, client:'d',service:'PPT Thesis',       deadline:'2 hari',price:400000, writer:'Aldy',   status:'done'},
+      {id:24, client:'e',service:'Thesis',           deadline:'2 hari',price:1500000,writer:'Aylene', status:'done'},
+      {id:25, client:'a',service:'Referat',          deadline:'5 hari',price:900000, writer:'Tio',    status:'done'},
+      {id:26, client:'b',service:'Systematic review',deadline:'3 hari',price:1000000,writer:'Hugo',   status:'done'},
+      {id:27, client:'c',service:'PPT JR',           deadline:'8 hari',price:400000, writer:'Fiani',  status:'done'},
+      {id:28, client:'d',service:'PPT REF',          deadline:'1 hari',price:400000, writer:'Dita',   status:'done'},
+    ]},
+    { id:'mar-26', label:'MAR 26', orders:[
+      {id:101,client:'a',service:'PPT JR',           deadline:'7 hari',price:400000, writer:'Tio',    status:'done'},
+      {id:102,client:'b',service:'PPT REF',          deadline:'2 hari',price:400000, writer:'Hugo',   status:'done'},
+      {id:103,client:'c',service:'PPT Thesis',       deadline:'2 hari',price:400000, writer:'Fiani',  status:'done'},
+      {id:104,client:'d',service:'Thesis',           deadline:'5 hari',price:400000, writer:'Dita',   status:'done'},
+      {id:105,client:'e',service:'Referat',          deadline:'3 hari',price:300000, writer:'Nia',    status:'done'},
+      {id:106,client:'a',service:'Systematic review',deadline:'8 hari',price:1000000,writer:'Serlie', status:'done'},
+      {id:107,client:'b',service:'PPT JR',           deadline:'1 hari',price:300000, writer:'Ritza',  status:'done'},
+      {id:108,client:'c',service:'PPT REF',          deadline:'7 hari',price:400000, writer:'Naomi',  status:'done'},
+      {id:109,client:'d',service:'PPT Thesis',       deadline:'2 hari',price:400000, writer:'Irene',  status:'done'},
+      {id:110,client:'e',service:'Thesis',           deadline:'2 hari',price:1500000,writer:'Bryant', status:'done'},
+      {id:111,client:'a',service:'Referat',          deadline:'5 hari',price:900000, writer:'Aldy',   status:'done'},
+      {id:112,client:'b',service:'Systematic review',deadline:'3 hari',price:1000000,writer:'Aylene', status:'done'},
+      {id:113,client:'c',service:'PPT JR',           deadline:'8 hari',price:400000, writer:'Tio',    status:'done'},
+      {id:114,client:'d',service:'PPT REF',          deadline:'1 hari',price:400000, writer:'Hugo',   status:'work'},
+      {id:115,client:'e',service:'PPT Thesis',       deadline:'7 hari',price:400000, writer:'Fiani',  status:'work'},
+      {id:116,client:'a',service:'Thesis',           deadline:'2 hari',price:400000, writer:'Dita',   status:'work'},
+      {id:117,client:'b',service:'Referat',          deadline:'2 hari',price:800000, writer:'Nia',    status:'queue'},
+      {id:118,client:'c',service:'Systematic review',deadline:'5 hari',price:1000000,writer:'Serlie', status:'queue'},
+      {id:119,client:'d',service:'PPT JR',           deadline:'3 hari',price:400000, writer:'',       status:'queue'},
+    ]}
+  ]
+};
+
+// ══ HELPERS ══
+const fmtRp = n => n>=1e6?`Rp ${(n/1e6).toFixed(1)}M`:n>=1e3?`Rp ${(n/1e3).toFixed(0)}K`:`Rp ${n}`;
+const mRev  = m => m.orders.reduce((s,o)=>s+o.price,0);
+const curM  = () => state.months[state.cur];
+const totC  = () => state.months.reduce((s,m)=>s+m.orders.length,0);
+
+// ══ CHART ══
+let chartInst = null;
+function buildChart() {
+  const ctx = document.getElementById('incomeChart').getContext('2d');
+  const labels = state.months.map(m=>m.label);
+  const data   = state.months.map(m=>mRev(m));
+  const bg     = state.months.map((_,i)=>i===state.cur?'#3fb950':'#238636');
+  if (chartInst) chartInst.destroy();
+  chartInst = new Chart(ctx,{
+    type:'bar',
+    data:{ labels, datasets:[{ data, backgroundColor:bg, borderRadius:4, borderSkipped:false }] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      onClick:(_,els)=>{ if(els.length){state.cur=els[0].index;render();} },
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#161b22',borderColor:'#30363d',borderWidth:1,
+          titleColor:'#e6edf3',bodyColor:'#7d8590',
+          titleFont:{family:'JetBrains Mono',size:11},
+          bodyFont:{family:'JetBrains Mono',size:11},
+          callbacks:{label:c=>' '+fmtRp(c.raw)}
+        }
+      },
+      scales:{
+        x:{ grid:{color:'#21262d'}, ticks:{color:'#7d8590',font:{family:'JetBrains Mono',size:10}} },
+        y:{ grid:{color:'#21262d'}, ticks:{color:'#7d8590',font:{family:'JetBrains Mono',size:10},callback:v=>fmtRp(v)} }
+      }
+    }
+  });
+}
+
+// ══ RENDER ══
+function render() {
+  renderTabs(); renderKPIs(); buildChart();
+  renderSvcBars(); renderKanban(); renderStatus();
+  document.getElementById('commitCount').textContent = totC();
+  document.getElementById('svcMonthLabel').textContent = curM().label;
+  document.getElementById('analyticsLabel').textContent = curM().label;
+}
+
+function renderTabs() {
+  const bar = document.getElementById('tabBar');
+  bar.querySelectorAll('.tab').forEach(t=>t.remove());
+  const btn = bar.querySelector('.tab-add');
+  state.months.forEach((m,i)=>{
+    const t = document.createElement('div');
+    t.className = 'tab'+(i===state.cur?' active':'');
+    t.innerHTML = m.label+(i===state.months.length-1?'<span class="live"></span>':'');
+    t.onclick = ()=>{state.cur=i;render();};
+    bar.insertBefore(t,btn);
+  });
+}
+
+function renderKPIs() {
+  const m=curM(), rev=mRev(m), ord=m.orders.length, avg=ord>0?Math.round(rev/ord):0;
+  let pRev=null,pOrd=null;
+  if(state.cur>0){pRev=mRev(state.months[state.cur-1]);pOrd=state.months[state.cur-1].orders.length;}
+  const smap={};
+  m.orders.forEach(o=>{smap[o.service]=(smap[o.service]||0)+o.price;});
+  let topS='',topV=0;
+  Object.entries(smap).forEach(([s,v])=>{if(v>topV){topV=v;topS=s;}});
+  const delta=(cur,prev)=>{
+    if(prev===null)return'';
+    const p=Math.round((cur-prev)/prev*100);
+    return`<div class="kpi-sub ${p>=0?'up':'dn'}">${p>=0?'▲':'▼'} ${Math.abs(p)}% vs prev</div>`;
+  };
+  document.getElementById('kpiStrip').innerHTML=`
+    <div class="kpi"><div class="kpi-lbl">💰 Revenue</div><div class="kpi-val">${fmtRp(rev)}</div>${delta(rev,pRev)}</div>
+    <div class="kpi"><div class="kpi-lbl">📋 Orders</div><div class="kpi-val">${ord}</div>${delta(ord,pOrd)}</div>
+    <div class="kpi"><div class="kpi-lbl">⌀ Avg / Order</div><div class="kpi-val">${fmtRp(avg)}</div><div class="kpi-sub">per order</div></div>
+    <div class="kpi"><div class="kpi-lbl">⭐ Top Service</div><div class="kpi-val" style="font-size:13px;color:var(--purple)">${topS||'—'}</div><div class="kpi-sub">${fmtRp(topV)}</div></div>
+  `;
+}
+
+function renderSvcBars() {
+  const m=curM(), smap={};
+  m.orders.forEach(o=>{if(!smap[o.service])smap[o.service]={count:0,total:0};smap[o.service].count++;smap[o.service].total+=o.price;});
+  const sorted=Object.entries(smap).sort((a,b)=>b[1].total-a[1].total);
+  const mx=sorted.length>0?sorted[0][1].total:1;
+  document.getElementById('svcBars').innerHTML=sorted.length===0
+    ?'<div style="color:var(--dim);font-size:11px;margin-top:8px">no orders this month</div>'
+    :sorted.map(([svc,d])=>{
+      const pct=Math.round(d.total/mx*100), col=SVC_COLORS[svc]||'#58a6ff';
+      return`<div class="svc-row">
+        <div class="svc-meta"><span class="svc-name" style="color:${col}">${svc}</span><span class="svc-right"><b>${d.count}</b> · ${fmtRp(d.total)}</span></div>
+        <div class="svc-track"><div class="svc-fill" style="width:${pct}%;background
+linear-gradient(90deg,${col}88,${col})"></div></div>
+      </div>`;
+    }).join('');
+}
+
+function renderKanban() {
+  const m=curM(), cols={queue:[],work:[],done:[]};
+  m.orders.forEach(o=>cols[o.status].push(o));
+  const defs=[{key:'queue',label:'Queue',cls:'queue'},{key:'work',label:'Working',cls:'work'},{key:'done',label:'Done',cls:'done'}];
+  document.getElementById('kanbanBoard').innerHTML=defs.map(col=>`
+    <div class="k-col">
+      <div class="k-col-hd ${col.cls}"><span>${col.label}</span><span class="k-count">${cols[col.key].length}</span></div>
+      <div class="k-cards">${cols[col.key].length===0?'<div class="k-empty">empty</div>':cols[col.key].map((o,i)=>mkCard(o,i)).join('')}</div>
+    </div>`).join('');
+}
+
+function mkCard(o,i){
+  const hints={queue:'→ mark working',work:'→ mark done',done:'↺ re-queue'};
+  return`<div class="card ${o.status}" style="animation-delay:${i*.04}s" onclick="advance(${o.id})">
+    <div class="card-svc">${o.service}</div>
+    <div class="card-row"><span class="card-price">${fmtRp(o.price)}</span><span class="card-dl">⏱ ${o.deadline}</span></div>
+    <div class="card-foot"><span>client <b style="color:var(--blue)">${o.client||'?'}</b></span><span>${o.writer?'✍ '+o.writer:'<span style="color:var(--dim)">unassigned</span>'}</span></div>
+    <div class="card-hint">${hints[o.status]}</div>
+  </div>`;
+}
+
+function advance(id){
+  const o=curM().orders.find(x=>x.id===id); if(!o)return;
+  const c={queue:'work',work:'done',done:'queue'}; o.status=c[o.status];
+  render(); toast(`✓ #${id} → ${o.status}`);
+}
+
+function renderStatus(){
+  const m=curM();
+  document.getElementById('sbMonth').textContent=m.label;
+  document.getElementById('sbSummary').textContent=`${m.orders.length} orders · ${fmtRp(mRev(m))}`;
+}
+
+// ══ FORM ══
+function addOrder(){
+  const svc=document.getElementById('f-service').value;
+  const price=parseInt(document.getElementById('f-price').value)||0;
+  const client=document.getElementById('f-client').value.trim()||'?';
+  const dl=document.getElementById('f-deadline').value.trim()||'3 hari';
+  const w=document.getElementById('f-writer').value;
+  const st=document.getElementById('f-status').value;
+  curM().orders.push({id:uid++,client,service:svc,deadline:dl,price,writer:w,status:st});
+  clearForm(); render(); toast(`✓ Committed: ${svc} · ${fmtRp(price)}`);
+}
+function clearForm(){
+  ['f-price','f-client','f-deadline'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-writer').value='';
+  document.getElementById('f-status').value='queue';
+}
+
+// ══ MODAL ══
+function openModal(){document.getElementById('overlay').classList.add('show');setTimeout(()=>document.getElementById('m-label').focus(),80);}
+function closeModal(){document.getElementById('overlay').classList.remove('show');document.getElementById('m-label').value='';}
+function confirmMonth(){
+  const label=document.getElementById('m-label').value.trim().toUpperCase();
+  if(!label){toast('⚠ Enter a month label');return;}
+  state.months.push({id:label.toLowerCase().replace(/\s/g,'-'),label,orders:[]});
+  state.cur=state.months.length-1; closeModal(); render(); toast(`✓ Created: ${label}`);
+}
+
+// ══ TOAST & CLOCK ══
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400);}
+function tick(){document.getElementById('sbTime').textContent=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+setInterval(tick,1000); tick();
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+render();
+</script>
+</body>
+</html>
